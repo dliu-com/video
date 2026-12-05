@@ -41,6 +41,32 @@ function startAt(media, start) {
   if (start > 0) media.addEventListener('loadedmetadata', () => { media.currentTime = start; }, { once: true });
 }
 
+// When the connection gets faster (or the player bigger), Auto loads better segments from then on, but first plays
+// everything already downloaded in the lower quality: up to a minute of it. So every couple of seconds, if the video
+// buffered a little ahead is worse than what Auto would pick now, keep only the next segment or so and fetch the rest
+// again in the better quality. streamController.nextLevelSwitch() is what hls.nextLevel uses, without turning Auto
+// off; it and getBufferedFrag() are hls.js internals (the version is pinned, see HLS above).
+const UPGRADE_CHECK_MS = 2000;
+const UPGRADE_GAP_MS = 5000;
+const UPGRADE_AHEAD = 15; // seconds: past the segment playing and the one kept after it (6 s each)
+
+export function upgradeSoon(hls, Hls, media, now = () => Date.now()) {
+  let last = -Infinity;
+  const check = () => {
+    const stream = hls.streamController;
+    if (media.paused || !hls.autoLevelEnabled || !stream?.nextLevelSwitch || now() - last < UPGRADE_GAP_MS) return;
+    const best = hls.levels[hls.nextAutoLevel];
+    const ahead = stream.getBufferedFrag?.(media.currentTime + UPGRADE_AHEAD);
+    const buffered = ahead && hls.levels[ahead.level];
+    if (!best || !buffered || buffered.bitrate >= best.bitrate) return;
+    last = now();
+    stream.nextLevelSwitch();
+  };
+  const timer = setInterval(check, UPGRADE_CHECK_MS);
+  hls.on(Hls.Events.DESTROYING, () => clearInterval(timer));
+  return check;
+}
+
 /** Attaches hls.js; resolves once the list of qualities is known, or null when it cannot be used. */
 async function attachHls(media, url, start) {
   if (!url || !window.MediaSource) return null;
@@ -175,6 +201,7 @@ export async function createPlayer(media, video, { start = 0, autoplay = false, 
     hls.on(Hls.Events.LEVEL_SWITCHED, (event, data) => {
       if (hls.autoLevelEnabled && heights.length > 1) showAutoLevel(data.level);
     });
+    upgradeSoon(hls, Hls, media);
     let recovered = false;
     hls.on(Hls.Events.ERROR, (event, data) => {
       if (!data.fatal) return;
