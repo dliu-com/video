@@ -115,6 +115,33 @@ without `allow-same-origin`, so its opaque ancestor does not pass the HTTPS-only
 policy. The full-page preview uses a normal HTTPS origin and must work.
 This browser check is not a scheduled guest check.
 
+### Playback-analytics regression checks
+
+Run `npm test -- --runInBand test/playback.test.js test/player.test.js test/stack.test.ts`.
+Check that opening a player sends no play event; its first `playing` sends one
+start report, with periodic cumulative watch time about every 15 seconds. Pauses,
+buffering and forward/backward seeks must not add time. At 2× speed, ten seconds
+of real playback adds ten watch seconds; loops must continue counting and a
+stalled download must not stop counting buffered playback. Check end/pagehide
+flushes, back-forward-cache restoration, and the credential-free keepalive
+fallback when a beacon cannot be queued.
+
+The transport is a bodyless beacon POST to `https://traffic.dliu.com/t/v` with
+query fields `h=video.dliu.com`, `v=<video ID>`, `sid=<32 random lowercase hex>`,
+`n=<monotonically increasing report sequence>` (1..999999),
+`s=<cumulative integer watch seconds>` (0..86400), and `src=watch|embed`.
+The first report uses `n=1&s=0`. The session ID is held only in memory; a loaded
+player starts a fresh ID after a full day of accumulated watch time. Duplicate
+or repeated reports must not add their cumulative times together.
+
+For a live check, play and pause a published video on its watch page and in a
+third-party HTTPS iframe, then inspect the traffic app's video analytics after
+its log delivery delay. Compare the source breakdown and approximate elapsed
+watch times. This changes only analytics, not video content, and is not part of
+the scheduled read-only guest health checks. Older plays before instrumentation
+are unavailable; client-reported metrics are best-effort and not billing proof.
+Date-window attribution is documented by the traffic app.
+
 ## Rules
 
 - Every check is read only and must never change content.

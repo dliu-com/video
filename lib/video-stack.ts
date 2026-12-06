@@ -233,7 +233,7 @@ export class VideoStack extends Stack {
           "style-src 'self' https://files.dliu.com/dliu.com/ui/",
           "img-src 'self' data: blob: https://files.dliu.com/dliu.com/",
           "media-src 'self' blob:",
-          `connect-src 'self' https://${videoBucket.bucketRegionalDomainName}`,
+          `connect-src 'self' https://${videoBucket.bucketRegionalDomainName} https://traffic.dliu.com`,
           `frame-ancestors ${frameAncestors}`,
           "base-uri 'none'",
           "form-action 'self'",

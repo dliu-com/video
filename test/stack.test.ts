@@ -65,6 +65,13 @@ test('pages may load only the shared dliu.com stylesheet folder and DL icon from
   }
 });
 
+test('watch and embed pages can report analytics to traffic without loading external scripts', () => {
+  for (const policy of ['PageHeaders', 'EmbedHeaders']) {
+    expect(csp(policy)).toMatch(/connect-src 'self' [^;]*https:\/\/traffic\.dliu\.com;/);
+    expect(csp(policy)).toContain("script-src 'self';");
+  }
+});
+
 test('the browser API Lambda is invoked through CloudFront and can invalidate it', () => {
   template.hasResourceProperties('AWS::Lambda::Url', { AuthType: 'AWS_IAM' });
   template.hasResourceProperties('AWS::Lambda::Function', Match.objectLike({

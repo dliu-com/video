@@ -4,6 +4,7 @@
 // If they cannot load, the browser's own controls play the original file.
 
 import { lang, t } from './i18n.js';
+import { trackPlayback } from './playback.js';
 
 const PLYR = '3.8.5';
 const HLS = '1.7.4';
@@ -120,6 +121,7 @@ export function fileName(video) {
  * Options: start (seconds), autoplay (muted), muted, loop.
  */
 export async function createPlayer(media, video, { start = 0, autoplay = false, muted = false, loop = false } = {}) {
+  trackPlayback(media, video);
   media.muted = autoplay || muted;
   media.loop = loop;
   if (video.poster) media.poster = video.poster;

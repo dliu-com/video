@@ -38,6 +38,7 @@ flowchart LR
 - Every video is listed on the home page and can be watched or embedded by anyone with its link.
 - **Sign-in** uses Entra OIDC with PKCE, the same as traffic-monitor. Only accounts in the root domain (`@dliu.com`) can manage videos.
 - Page views are logged by the shared traffic-monitor visitor function and geo origin request policy.
+- **Video audience analytics live in the traffic app.** The shared player reports one play when playback first enters `playing`, then cumulative elapsed watch seconds about every 15 seconds and on pause, end, backgrounding or leaving. Watch pages and third-party embeds use the same tracker, with a `watch`/`embed` source breakdown. Pauses, buffering and seek jumps add no time; 10 seconds at 2× speed counts 10 seconds watched, not 20. Loop playback counts, and replaying/resuming within one loaded player stays one play. A reload is a new anonymous playback session, not a unique viewer. No visitor cookie or sign-in token is used to calculate these metrics. Events go to traffic.dliu.com's collector, not the Video API or a new video database; the video player works even if reporting fails. Historical plays before this release cannot be reconstructed. Reports are client-provided estimates, and a blocked request or abruptly closed browser can lose the final few seconds.
 
 ### Costs
 
