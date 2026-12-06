@@ -73,6 +73,7 @@ test('Chinese pages get their static text, labels and lang attribute translated'
 test('API errors are shown in Chinese when known, and as sent otherwise', () => {
   const { translateError } = load({ language: 'zh-CN' });
   expect(translateError('Video not found')).toBe('找不到视频');
+  expect(translateError('recordedOn must be a valid date (YYYY-MM-DD)')).toBe('拍摄日期必须是有效日期（YYYY-MM-DD）');
   expect(translateError('title is longer than 200 characters')).toBe('标题不能超过 200 个字符');
   expect(translateError('No video numbers left for today (100 a day)')).toBe('今天的视频编号已用完（每天 100 个）');
   expect(translateError('Request failed (502)')).toBe('请求失败（502）');
@@ -103,6 +104,21 @@ test('every page loads the language module', () => {
   for (const html of ['index', 'watch', 'upload', 'docs']) {
     expect(read(`web/${html}.html`)).toContain('<span data-zh="DL 视频">DL video</span>');
   }
+});
+
+test('a recording date keeps its calendar day even in a negative UTC offset', () => {
+  const script = read('web/common.js').replace(/^import .*;\n/gm, '').replace(/^export \{ t \};\n/gm, '').replace(/^export /gm, '');
+  const { execFileSync } = require('child_process');
+  const result = execFileSync(process.execPath, ['-e', `
+    const vm = require('vm');
+    const context = { locale: 'en-GB' };
+    vm.runInNewContext(${JSON.stringify(script)}, context);
+    console.log(JSON.stringify([
+      context.formatDate('2021-12-06'),
+      context.formatDate('2021-12-06T00:00:00.000Z'),
+    ]));
+  `], { env: { ...process.env, TZ: 'America/Los_Angeles' }, encoding: 'utf8' });
+  expect(JSON.parse(result)).toEqual(['6 Dec 2021', '5 Dec 2021']);
 });
 
 test('every English sentence in the docs page has a Chinese translation beside it', () => {

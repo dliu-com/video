@@ -54,7 +54,11 @@ export function formatDuration(seconds) {
 
 export function formatDate(iso) {
   const date = new Date(iso);
-  return Number.isNaN(date.getTime()) ? '' : date.toLocaleDateString(locale, { year: 'numeric', month: 'short', day: 'numeric' });
+  return Number.isNaN(date.getTime()) ? '' : date.toLocaleDateString(locale, {
+    year: 'numeric', month: 'short', day: 'numeric',
+    // A calendar date is not a UTC timestamp: keep its day in every viewer's time zone.
+    ...(/^\d{4}-\d{2}-\d{2}$/.test(iso) ? { timeZone: 'UTC' } : {}),
+  });
 }
 
 export function formatSize(bytes) {

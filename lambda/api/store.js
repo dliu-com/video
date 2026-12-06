@@ -100,6 +100,7 @@ const publicVideo = (video) => ({
   id: video.id,
   title: video.title,
   description: video.description,
+  recordedOn: video.recordedOn || null,
   createdAt: video.createdAt,
   updatedAt: video.updatedAt,
   duration: video.duration,

@@ -6,7 +6,9 @@ function card(video) {
       video.poster ? el('img', { src: video.poster, alt: '', loading: 'lazy' }) : el('div', { class: 'play' }, '▶'),
       formatDuration(video.duration) ? el('span', { class: 'badge' }, formatDuration(video.duration)) : null),
     el('h3', {}, video.title),
-    el('div', { class: 'meta' }, formatDate(video.createdAt)));
+    el('div', { class: 'meta' }, video.recordedOn
+      ? t(`拍摄于 ${formatDate(video.recordedOn)}`, `Recorded ${formatDate(video.recordedOn)}`)
+      : formatDate(video.createdAt)));
 }
 
 async function load() {

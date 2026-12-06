@@ -186,7 +186,9 @@ async function submit(event) {
     setStatus(t('正在开始…', 'Starting…'));
     const newPoster = Boolean(posterBlob) && (!replaceId || $('new-poster').checked);
     const plan = await api('/api/uploads', {
-      ...(replaceId ? { replace: replaceId } : { title: $('title').value, description: $('description').value }),
+      ...(replaceId ? { replace: replaceId } : {
+        title: $('title').value, description: $('description').value, recordedOn: $('recorded-on').value,
+      }),
       contentType: contentTypeOf(file),
       size: file.size,
       duration: meta.duration,

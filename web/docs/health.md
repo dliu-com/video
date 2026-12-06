@@ -90,6 +90,17 @@ A guest can't test anything that needs the owner's sign-in or real content:
 - the managed API with a real Microsoft token;
 - playing a particular video file, because which videos exist changes.
 
+### Recording-date regression checks (local or owner-only)
+
+These are not anonymous production health checks. Run
+`npm test -- --runInBand test/api.test.js test/i18n.test.js test/pages.test.js`.
+Verify that `recordedOn` survives upload, publication and file replacement; an edit
+preserves the video ID and `createdAt`; null/empty clears it; malformed dates and
+impossible days are refused before writes. Check that `2021-12-06` remains
+6 December 2021 in every time zone, including America/Los_Angeles. The watch page
+must label recording and upload dates separately and submit the owner's edited date.
+Legacy videos without `recordedOn` must still display their upload date.
+
 ## Rules
 
 - Every check is read only and must never change content.

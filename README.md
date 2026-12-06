@@ -198,6 +198,8 @@ through API Gateway. This is not a read-only authentication check.
 
 A video's ID is its upload date in UK time plus a two-digit number for that day, and its page is `https://video.dliu.com/<id>`:
 
+An optional **Recording date** can be entered on upload or edited on the watch page. It is a calendar date, independent of upload time: for example, a video uploaded in 2026 can have been recorded on 6 December 2021. Watch pages label both dates; home cards prefer the recording date when known. Clearing the field means unknown. Changing it never changes the URL, upload timestamp or catalog ordering, and replacing the file preserves it. The API field is `recordedOn` (`YYYY-MM-DD`, null if unknown).
+
 - `video.dliu.com/2026102700` is the first video uploaded on 27 October 2026.
 - `video.dliu.com/2026102701` is the second.
 

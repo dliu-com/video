@@ -81,6 +81,7 @@ Responses from list, completion and update use this complete public object:
   "id": "2026110100",
   "title": "Example video",
   "description": "A short description.",
+  "recordedOn": null,
   "createdAt": "2026-11-01T12:00:00.000Z",
   "updatedAt": "2026-11-01T12:00:00.000Z",
   "duration": 61.5,
@@ -98,6 +99,7 @@ Responses from list, completion and update use this complete public object:
 | `id` | Ten decimal digits: UK upload date `yyyymmdd` plus a two-digit daily number, assigned by the server |
 | `title`, `description` | Trimmed plain text; selected control characters are removed |
 | `createdAt`, `updatedAt` | ISO 8601 timestamps; file replacement preserves `createdAt` |
+| `recordedOn` | Optional recording calendar date (`YYYY-MM-DD`, years 0001–9999), or null if unknown. Legacy public JSON may omit it. It has no time zone and is separate from upload time. |
 | `duration` | Duration in seconds, or null if not provided |
 | `width`, `height` | Pixel dimensions, or null if not provided |
 | `size` | Actual completed S3 object length in bytes |
@@ -185,6 +187,7 @@ Request:
 | --- | --- |
 | `title` | Required for a new video; nonempty after trimming, at most 200 characters |
 | `description` | Optional plain text, at most 5,000 characters; omitted/null becomes empty on a new video |
+| `recordedOn` | Optional valid recording calendar date (`YYYY-MM-DD`); omitted, null or empty string means unknown |
 | `contentType` | Required: `video/mp4`, `video/webm`, `video/quicktime`, `video/x-m4v` or `video/ogg` |
 | `size` | Required integer, 1 to 53,687,091,200 bytes (current 50 GiB configured cap) |
 | `duration` | Optional number, 0 to 604,800 seconds; omitted/null becomes null |
@@ -200,7 +203,7 @@ Response (200):
 
 `posterUrl` is null unless a poster was requested. The initial call does not return video-part URLs; use the parts route.
 
-With `"replace":"2026110100"`, no title is required: the existing ID, title, description and creation time are retained, and supplied title/description fields are ignored. Duration/dimensions use the replacement request (omitted values become null). A successfully uploaded new poster replaces the old poster; otherwise the old one is kept. Starting another replacement for the same ID cancels its previous unfinished replacement. The old published file remains in use until completion; completing replacement returns `replaced: true`, deletes the old file and invalidates its CDN path.
+With `"replace":"2026110100"`, no title is required: the existing ID, title, description, recording date and creation time are retained, and supplied title/description/recordedOn fields are ignored. Duration/dimensions use the replacement request (omitted values become null). A successfully uploaded new poster replaces the old poster; otherwise the old one is kept. Starting another replacement for the same ID cancels its previous unfinished replacement. The old published file remains in use until completion; completing replacement returns `replaced: true`, deletes the old file and invalidates its CDN path.
 
 `size` is used to validate and plan the upload. Send exactly the declared file bytes; completion reports S3's actual length, but does not require it to equal the declaration. Files are not scanned, transcoded or inspected for valid video codecs.
 
@@ -257,7 +260,7 @@ Send exactly `partCount` entries, with each number 1 through `partCount` once. T
 Response (200):
 
 ```json
-{"video":{"id":"2026110100","title":"Example video","description":"A short description.","createdAt":"2026-11-01T12:00:00.000Z","updatedAt":"2026-11-01T12:00:00.000Z","duration":61.5,"width":1920,"height":1080,"size":41943040,"contentType":"video/mp4","src":"/v/2026110100.mp4","poster":null}}
+{"video":{"id":"2026110100","title":"Example video","description":"A short description.","recordedOn":null,"createdAt":"2026-11-01T12:00:00.000Z","updatedAt":"2026-11-01T12:00:00.000Z","duration":61.5,"width":1920,"height":1080,"size":41943040,"contentType":"video/mp4","src":"/v/2026110100.mp4","poster":null}}
 ```
 
 A completed replacement adds `"replaced":true` beside `video`. Completion publishes the catalog and video details, then removes the pending record. A missing or larger-than-5-MiB initial poster is omitted rather than failing completion. Do not retry completion blindly: after success the pending ID/upload ID no longer exists and a repeated call returns 404. If a response is lost, list videos and verify the resulting file/details before deciding what to do next.
@@ -294,10 +297,12 @@ Request:
 
 `id` is required and must name an existing video. Send only changed fields: `title` is nonempty trimmed text up to 200 characters, `description` is text up to 5,000 characters (empty/null clears it), and `posterVersion` is an optional eight-character string using letters, digits, `_` or `-`. An ID-only request is accepted and updates `updatedAt`; unknown fields do not add arbitrary metadata.
 
+`recordedOn` accepts a valid calendar date such as `"2021-12-06"` (years 0001–9999); null or an empty string clears it, and omission preserves it. Invalid formats and impossible dates return 400. Editing it does not change `createdAt`, the ID, video file or catalog ordering (still newest upload first). The watch page labels recording and upload dates separately; home cards show the recording date when known, otherwise the upload date.
+
 Response (200):
 
 ```json
-{"video":{"id":"2026110100","title":"Updated title","description":"Updated description.","createdAt":"2026-11-01T12:00:00.000Z","updatedAt":"2026-11-01T12:01:00.000Z","duration":61.5,"width":1920,"height":1080,"size":41943040,"contentType":"video/mp4","src":"/v/2026110100.mp4","poster":null}}
+{"video":{"id":"2026110100","title":"Updated title","description":"Updated description.","recordedOn":null,"createdAt":"2026-11-01T12:00:00.000Z","updatedAt":"2026-11-01T12:01:00.000Z","duration":61.5,"width":1920,"height":1080,"size":41943040,"contentType":"video/mp4","src":"/v/2026110100.mp4","poster":null}}
 ```
 
 The catalog and public details are republished. An existing poster is removed when a different valid uploaded poster is attached. To replace video bytes, use the multipart workflow with `replace`; there is no file field on this route.
@@ -348,7 +353,7 @@ Request:
 Response (200):
 
 ```json
-{"video":{"id":"2026110100","title":"Example video","description":"A short description.","createdAt":"2026-11-01T12:00:00.000Z","updatedAt":"2026-11-01T12:00:00.000Z","duration":61.5,"width":1920,"height":1080,"size":41943040,"contentType":"video/mp4","src":"/v/2026110100.mp4","poster":null,"conversion":{"status":"converting","startedAt":"2026-11-01T12:00:00.000Z","qualities":["1080p","720p","480p","360p"]}}}
+{"video":{"id":"2026110100","title":"Example video","description":"A short description.","recordedOn":null,"createdAt":"2026-11-01T12:00:00.000Z","updatedAt":"2026-11-01T12:00:00.000Z","duration":61.5,"width":1920,"height":1080,"size":41943040,"contentType":"video/mp4","src":"/v/2026110100.mp4","poster":null,"conversion":{"status":"converting","startedAt":"2026-11-01T12:00:00.000Z","qualities":["1080p","720p","480p","360p"]}}}
 ```
 
 The `conversion` is normally `converting`, or `failed` if the job could not start.

@@ -64,6 +64,18 @@ function videoId(value) {
   return value;
 }
 
+function recordingDate(value) {
+  if (value === undefined || value === null || value === '') return null;
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value) || value.startsWith('0000')) {
+    throw new BadRequest('recordedOn must be a valid date (YYYY-MM-DD)');
+  }
+  const date = new Date(`${value}T00:00:00.000Z`);
+  if (!Number.isFinite(date.getTime()) || date.toISOString().slice(0, 10) !== value) {
+    throw new BadRequest('recordedOn must be a valid date (YYYY-MM-DD)');
+  }
+  return value;
+}
+
 function partPlan(size) {
   const partSize = Math.max(MIN_PART, Math.ceil(size / MAX_PARTS / MiB) * MiB);
   return { partSize, partCount: Math.ceil(size / partSize) };
@@ -192,6 +204,7 @@ function createVideos({ s3, bucket, region, maxBytes, now = Date.now, invalidate
       } else {
         pending.title = text(body.title, 'title', 200, { required: true });
         pending.description = text(body.description, 'description', 5000);
+        pending.recordedOn = recordingDate(body.recordedOn);
         // Reserve the number: creating pending/<id>.json only if it does not exist yet means two uploads
         // started at the same moment cannot get the same ID. A cancelled upload frees its number again.
         const day = ukDate(now());
@@ -280,6 +293,7 @@ function createVideos({ s3, bucket, region, maxBytes, now = Date.now, invalidate
         ext: pending.ext,
         title: pending.title,
         description: pending.description,
+        recordedOn: pending.recordedOn || null,
         contentType: pending.contentType,
         size: head.ContentLength,
         duration: pending.duration,
@@ -323,6 +337,7 @@ function createVideos({ s3, bucket, region, maxBytes, now = Date.now, invalidate
       const changes = {};
       if (body.title !== undefined) changes.title = text(body.title, 'title', 200, { required: true });
       if (body.description !== undefined) changes.description = text(body.description, 'description', 5000);
+      if (body.recordedOn !== undefined) changes.recordedOn = recordingDate(body.recordedOn);
       if (body.posterVersion !== undefined) {
         if (typeof body.posterVersion !== 'string' || !VERSION_PATTERN.test(body.posterVersion)) throw new BadRequest('Invalid poster');
         if (!(await posterInfo(id, body.posterVersion))) throw new BadRequest('Poster upload not found or too large');

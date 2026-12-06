@@ -19,7 +19,11 @@ function showVideo(data) {
   video = data;
   document.title = `${data.title} · dliu.com`;
   $('title').textContent = data.title;
-  $('meta').textContent = [formatDate(data.createdAt), isOwner() ? formatSize(data.size) : '']
+  $('meta').textContent = [
+    data.recordedOn ? t(`拍摄于 ${formatDate(data.recordedOn)}`, `Recorded ${formatDate(data.recordedOn)}`) : '',
+    t(`上传于 ${formatDate(data.createdAt)}`, `Uploaded ${formatDate(data.createdAt)}`),
+    isOwner() ? formatSize(data.size) : '',
+  ]
     .filter(Boolean).join(' · ');
   $('description').textContent = data.description || '';
   $('download').href = data.src;
@@ -52,6 +56,7 @@ function setupOwner() {
   $('edit-title').value = video.title;
   $('replace').href = `/upload?replace=${encodeURIComponent(video.id)}`;
   $('edit-description').value = video.description || '';
+  $('edit-recorded-on').value = video.recordedOn || '';
   const status = $('edit-status');
   const busy = (on) => $('owner').querySelectorAll('button').forEach((b) => { b.disabled = on; });
 
@@ -63,6 +68,7 @@ function setupOwner() {
     try {
       const result = await api('/api/videos/update', {
         id: video.id, title: $('edit-title').value, description: $('edit-description').value,
+        recordedOn: $('edit-recorded-on').value,
       });
       showVideo(result.video);
       status.className = 'dl-success';

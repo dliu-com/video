@@ -179,6 +179,40 @@ describe('API', () => {
     expect(s3.objects.has(oldKey)).toBe(false);
   });
 
+  test('recording dates publish separately from upload time, survive replacement and can be cleared', async () => {
+    const { call, s3 } = setup();
+    const { video } = await upload(call, s3, { recordedOn: '2021-12-06' });
+    expect(video.recordedOn).toBe('2021-12-06');
+    expect(s3.json(`data/videos/${video.id}.json`).recordedOn).toBe('2021-12-06');
+    expect(s3.json('data/catalog.json').videos[0].recordedOn).toBe('2021-12-06');
+    const edited = await call('POST', '/api/videos/update', { body: { id: video.id, recordedOn: '2020-02-29' } });
+    expect(edited.json.video).toMatchObject({ recordedOn: '2020-02-29', createdAt: video.createdAt, src: video.src });
+    expect((await call('GET', '/api/videos')).json.videos[0].recordedOn).toBe('2020-02-29');
+    const replaced = (await upload(call, s3, { replace: video.id, recordedOn: '2022-01-01' })).video;
+    expect(replaced).toMatchObject({ recordedOn: '2020-02-29', createdAt: video.createdAt });
+    for (const recordedOn of ['', null]) {
+      await call('POST', '/api/videos/update', { body: { id: video.id, recordedOn: '2021-12-06' } });
+      const cleared = await call('POST', '/api/videos/update', { body: { id: video.id, recordedOn } });
+      expect(cleared.json.video.recordedOn).toBeNull();
+      expect(s3.json('data/catalog.json').videos[0].recordedOn).toBeNull();
+    }
+  });
+
+  test.each(['2021-02-29', '2021-04-31', '2021-13-01', '2021-12-00', '0000-01-01', '6/dec/2021', '2021-12-06T00:00:00Z', 20211206])(
+    'invalid recording date %p is refused before metadata changes', async (recordedOn) => {
+      const { call, s3 } = setup();
+      const start = await call('POST', '/api/uploads', { body: { title: 'x', contentType: 'video/mp4', size: 10, recordedOn } });
+      expect(start.statusCode).toBe(400);
+      expect(s3.objects.size).toBe(0);
+      const { video } = await upload(call, s3);
+      const before = s3.json('meta/index.json');
+      const edit = await call('POST', '/api/videos/update', { body: { id: video.id, recordedOn } });
+      expect(edit.statusCode).toBe(400);
+      expect(edit.json.error).toContain('recordedOn');
+      expect(s3.json('meta/index.json')).toEqual(before);
+    },
+  );
+
   test('poster upload URLs only accept a JPEG, and a poster stored with another type is refused and deleted', async () => {
     const { call, s3 } = setup();
     const { video, plan } = await upload(call, s3);

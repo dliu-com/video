@@ -32,6 +32,7 @@ const ERRORS = {
   'Request too large': '请求过大',
   'Body must be a JSON object': '请求内容应为 JSON 对象',
   'Invalid video id': '视频编号无效',
+  'recordedOn must be a valid date (YYYY-MM-DD)': '拍摄日期必须是有效日期（YYYY-MM-DD）',
   'Upload not found': '找不到这次上传',
   'Video not found': '找不到视频',
   'Invalid part number': '分块编号无效',
