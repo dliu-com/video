@@ -101,6 +101,20 @@ impossible days are refused before writes. Check that `2021-12-06` remains
 must label recording and upload dates separately and submit the owner's edited date.
 Legacy videos without `recordedOn` must still display their upload date.
 
+### Third-party embedding regression checks
+
+Run `npm test -- --runInBand test/stack.test.ts` to check the deployed configuration:
+`/embed/<id>` must send CSP `frame-ancestors 'self' https:` and no `X-Frame-Options`.
+Ordinary pages must retain `frame-ancestors 'self'` and `X-Frame-Options: SAMEORIGIN`.
+For live verification, run `make pentest`, then use **View → Preview in new tab**
+for an HTTPS WordPress post with a Custom HTML iframe pointing to a real published
+`/embed/<id>`. Confirm the player renders, its time/seek position advances while
+playing, and it can be paused; do not publish the third-party post for this check.
+The inline Custom HTML preview has `sandbox="allow-scripts allow-presentation"`
+without `allow-same-origin`, so its opaque ancestor does not pass the HTTPS-only
+policy. The full-page preview uses a normal HTTPS origin and must work.
+This browser check is not a scheduled guest check.
+
 ## Rules
 
 - Every check is read only and must never change content.

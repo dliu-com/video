@@ -1,6 +1,6 @@
 {
   "subdomain": "video",
-  "embedAncestors": ["https://dliu.com", "https://*.dliu.com"],
+  "embedAncestors": ["https:"],
   "maxUploadGiB": 50,
   "microsoftApi": true
 }

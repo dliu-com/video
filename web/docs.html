@@ -133,6 +133,8 @@
 
       <h3 data-zh="拍摄日期的回归检查">Recording-date regression checks</h3>
       <p data-zh="发布前的测试检查拍摄日期能否保存、修改和清空，替换视频后是否保留，错误日期是否被拒绝，以及在不同时区是否仍显示同一天。观看页面必须分别标明拍摄和上传日期。未填写拍摄日期的旧视频仍显示上传日期。这些不是定时访客检查。">Before release, tests check that recording dates can be saved, edited and cleared, survive file replacement, reject invalid dates and keep the same day across time zones. Watch pages must distinguish recording from upload dates. Older videos without a recording date still show their upload date. These are not scheduled guest checks.</p>
+      <h3 data-zh="第三方嵌入的回归检查">Third-party embedding regression checks</h3>
+      <p data-zh="发布前检查所有 HTTPS 网站都能显示公开嵌入播放器，但观看和管理页面仍不能被外部网站嵌入。浏览器验证会在 WordPress 的整页预览中播放和暂停视频，不发布文章。编辑器内的自定义 HTML 预览受到额外隔离，不能代替整页预览。这不是定时访客检查。">Before release, checks confirm all HTTPS sites can show the public embed player while watch and management pages remain protected from external framing. Browser verification plays and pauses the video in WordPress’s full-page preview without publishing the post. The inline Custom HTML preview has additional isolation and is not a substitute for the full-page preview. This is not a scheduled guest check.</p>
       <p class="source"><a href="/docs/health.md" data-zh="给机器看的技术版本（Markdown）">Technical version for machines (Markdown)</a></p>
     </article>
     <article id="api" class="dl-docs api-doc" hidden>

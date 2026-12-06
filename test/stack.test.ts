@@ -1,10 +1,11 @@
 import { App } from 'aws-cdk-lib';
 import { Match, Template } from 'aws-cdk-lib/assertions';
 import { VideoStack } from '../lib/video-stack';
+import site from '../config/site.json';
 
 const template = Template.fromStack(new VideoStack(new App(), 'Video', {
   subdomain: 'video',
-  embedAncestors: ['https://dliu.com', 'https://*.dliu.com'],
+  embedAncestors: site.embedAncestors,
   maxUploadBytes: 50 * 1024 ** 3,
   env: { account: '123456789012', region: 'eu-west-1' },
 }));
@@ -49,9 +50,9 @@ test('routes files, data and the API to the right origins', () => {
   expect(distributionConfig().Logging).toEqual({ IncludeCookies: true });
 });
 
-test('only the embed player can be framed, and only by the configured sites', () => {
+test('the deployed embed player accepts every HTTPS site but ordinary pages remain same-origin only', () => {
   expect(csp('PageHeaders')).toContain("frame-ancestors 'self';");
-  expect(csp('EmbedHeaders')).toContain("frame-ancestors 'self' https://dliu.com https://*.dliu.com;");
+  expect(csp('EmbedHeaders')).toContain("frame-ancestors 'self' https:;");
   expect(headers('PageHeaders').FrameOptions).toEqual({ FrameOption: 'SAMEORIGIN', Override: true });
   expect(headers('EmbedHeaders').FrameOptions).toBeUndefined();
 });

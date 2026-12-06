@@ -227,7 +227,7 @@ Query parameters for `/embed/<id>`:
 | `muted=1` | Start muted |
 | `loop=1` | Loop |
 
-Only the sites in `config/site.json` → `embedAncestors` may frame the player (by default `https://dliu.com` and `https://*.dliu.com`). Add an origin there and redeploy to allow another site. All other pages refuse to be framed.
+The embed player may be framed by **any HTTPS site** (`config/site.json` → `embedAncestors: ["https:"]`). Anyone can embed a public video, and those plays consume this site's bandwidth. Only the dedicated `/embed/<id>` player allows external framing; all other pages refuse it. On WordPress, paste the iframe into a **Custom HTML** block, not a generic URL Embed block, and use **View → Preview in new tab** to test playback. The inline Custom HTML preview uses a sandbox without `allow-same-origin`: its opaque origin cannot pass an HTTPS-only `frame-ancestors` check, even though the full-page preview works. Do not remove the framing restriction just to accommodate that editor sandbox.
 
 If the embedding site has its own Content Security Policy, it needs `frame-src https://video.dliu.com`.
 
