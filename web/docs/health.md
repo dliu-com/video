@@ -144,6 +144,9 @@ caption language changes. QoE starts on request, resolves on first-frame callbac
 and counts actual HLS switches/bitrate. Native HLS bitrate is unavailable.
 Blocked/missing helpers and a full unloaded queue must warn without stopping
 playback. CSP permits the Traffic helper, not unsafe-inline or arbitrary scripts.
+Returning-browser regression: the helper URL must carry the integration revision,
+so the new player cannot reuse a one-hour-cached pre-cutover SDK. Verify the
+versioned script loads and accepts play/progress/QoE calls after an ordinary reload.
 
 For a live check, play and pause a published video on its watch page and in a
 third-party HTTPS iframe, then inspect the traffic app's video analytics after

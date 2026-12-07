@@ -11,7 +11,8 @@
   };
   const script = document.createElement('script');
   script.async = true;
-  script.src = 'https://traffic.dliu.com/t/s.js';
+  // A returning browser may still have the pre-cutover helper cached for an hour.
+  script.src = 'https://traffic.dliu.com/t/s.js?v=26c9034';
   script.addEventListener('error', () => console.warn('Traffic analytics could not load; video playback remains available.'));
   document.head.append(script);
 })();

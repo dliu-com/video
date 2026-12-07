@@ -318,7 +318,9 @@ test('both pages load a bounded asynchronous helper without inline scripts, cook
   expect(context.window.dlt.q).toHaveLength(500);
   expect(context.console.warn).toHaveBeenCalledTimes(1);
   expect(script.async).toBe(true);
-  expect(script.src).toBe('https://traffic.dliu.com/t/s.js');
+  const sdk = new URL(script.src);
+  expect(sdk.origin + sdk.pathname).toBe('https://traffic.dliu.com/t/s.js');
+  expect(sdk.searchParams.get('v')).toBeTruthy();
   for (const file of ['watch.html', 'embed.html']) {
     const html = fs.readFileSync(path.join(__dirname, '../web', file), 'utf8');
     expect(html.indexOf('src="/analytics.js"')).toBeLessThan(html.indexOf('type="module"'));

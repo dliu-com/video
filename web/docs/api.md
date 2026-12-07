@@ -44,6 +44,8 @@ Watch and embed pages load `https://traffic.dliu.com/t/s.js` asynchronously
 through `/analytics.js`. The shared helper owns transport, anonymous IDs,
 cookies, batching and retries. Playback never awaits it; a blocked helper leaves
 video playback available. Video reads no visitor cookies and fingerprints nobody.
+The loader adds the Traffic integration revision as a `v` query parameter to
+avoid reusing a cached pre-cutover helper; the endpoint and event contract are unchanged.
 
 `dlt('play', {type:'video', id, source, origin, autoplay, muted, duration, quality,
 kbps})` starts once on the first play request, including an autoplay attempt.
