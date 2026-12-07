@@ -45,3 +45,34 @@ test('robots.txt allows crawling (the embed player relies on its noindex header)
   // The sitemap comes from the video bucket, not the site files.
   expect(fs.existsSync(path.join(__dirname, '../web/sitemap.xml'))).toBe(false);
 });
+
+test('the content catalog allowlists public identities and titles, never source files or owner metadata', async () => {
+  const s3 = createFakeS3();
+  s3.objects.set('pending/2026120700.json', { body: '{"id":"2026120700","title":"Unfinished"}' });
+  const published = { videos: [{ ...index.videos[0], fileVersion: 'secret', stream: { version: 'secret' }, owner: 'private' }] };
+  await store.publish(s3, 'bucket', published, {}, Date.UTC(2026, 11, 7));
+  expect(s3.json('content-catalog.json')).toEqual({
+    version: 1, site: 'video', generated: '2026-12-07T00:00:00.000Z',
+    items: [{ type: 'video', id: '2026102700', title: 'T 2026102700', url: 'https://video.dliu.com/2026102700' }],
+  });
+  expect(s3.objects.get('content-catalog.json').cacheControl).toBe('no-cache');
+  await store.publish(s3, 'bucket', { videos: [{ ...published.videos[0], title: 'Renamed' }] });
+  expect(s3.json('content-catalog.json').items[0].title).toBe('Renamed');
+  await store.publish(s3, 'bucket', { videos: [] }, { removed: ['2026102700'] });
+  expect(s3.json('content-catalog.json').items).toEqual([]);
+});
+
+test('the title feed stays within Traffic item and UTF-8 size limits without truncating individual titles', () => {
+  const warning = jest.spyOn(console, 'warn').mockImplementation(() => {});
+  try {
+    const videos = Array.from({ length: 5001 }, (_, i) => ({ ...index.videos[0], id: String(2026100000 + i) }));
+    expect(store.contentCatalog({ videos }).items).toHaveLength(5000);
+    const unicode = store.contentCatalog({ videos: videos.map((v) => ({ ...v, title: '中'.repeat(200) })) });
+    expect(Buffer.byteLength(JSON.stringify(unicode))).toBeLessThanOrEqual(1000000);
+    expect(unicode.items.length).toBeGreaterThan(0);
+    expect(unicode.items.every((item) => item.title === '中'.repeat(200))).toBe(true);
+    expect(warning).toHaveBeenCalled();
+  } finally {
+    warning.mockRestore();
+  }
+});

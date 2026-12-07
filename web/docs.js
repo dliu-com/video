@@ -128,7 +128,8 @@ function architecture(root) {
   root.append(code('<iframe src="https://video.dliu.com/embed/<id>" title="…"\n  style="width:100%;aspect-ratio:16/9;border:0"\n  allow="autoplay; fullscreen; picture-in-picture" allowfullscreen loading="lazy"></iframe>'));
   add('p', t('任何 HTTPS 网站都可以嵌入公开播放器（Content-Security-Policy frame-ancestors），包括 WordPress 的自定义 HTML 区块。外部播放也会消耗本站的带宽。只有嵌入播放器开放外部框架，观看、上传和管理页面仍禁止外部嵌入。选项：?autoplay=1（按浏览器要求静音播放）、?muted=1、?loop=1，以及 ?t=<秒数> 从中途开始播放。', 'Any HTTPS site may frame the public player (Content-Security-Policy frame-ancestors), including a WordPress Custom HTML block. External plays also consume this site’s bandwidth. Only the embed player allows external framing; watch, upload and management pages remain protected. Options: ?autoplay=1 (muted, as browsers require), ?muted=1, ?loop=1 and ?t=<seconds> to start part way through.'));
   add('p', t('WordPress 中请用“查看 → 在新标签页中预览”检查播放。编辑器内的自定义 HTML 预览使用隔离沙箱，没有正常的 HTTPS 来源，因此仍可能显示拒绝连接；整页预览和实际页面不受这个编辑器限制影响。', 'In WordPress, use View → Preview in new tab to check playback. The inline Custom HTML preview is sandboxed without a normal HTTPS origin, so it may still show a refusal; the full-page preview and actual page do not have that editor restriction.'));
-  add('p', t('视频播放统计在流量应用中查看。观看页和外部嵌入播放器都会报告播放次数和实际播放时间，暂停、缓冲和跳转不计时；倍速按真实经过的时间计算。同一个已加载的播放器中继续播放或重播仍算一次播放，重新加载才开始新的匿名播放会话。统计从此功能上线后开始，属于客户端估算，不能证明观众一直在观看；拦截统计请求或突然关闭浏览器可能漏掉最后几秒。统计失败不会阻止视频播放。', 'Video audience statistics are shown in the traffic app. Watch pages and external embeds report plays and elapsed playback time, excluding pauses, buffering and seek jumps; playback speed is normalized to real elapsed time. Resuming or replaying within one loaded player remains one play; reloading starts a new anonymous playback session. Tracking starts with this release and is a client-reported estimate, not proof of attention; blocked reports or an abruptly closed browser may lose the final few seconds. Reporting failures never prevent playback.'));
+  add('p', t('视频分析仅供管理员在流量应用中查看，本站不显示公开计数。播放器通过异步加载的 Traffic 助手报告播放、暂停、跳转、结束、重播、速度、音量、静音、全屏和字幕，以及启动耗时、缓冲、画质切换、码率和错误类别。暂停、缓冲和跳转不增加观看时间；倍速按真实经过的时间计算。流量应用据此生成留存和完成率，切换画质或重播不会改变视频编号或播放会话。统计失败不影响播放；原生 HLS 无法提供所选码率。', 'Video analytics are private to the owner in Traffic; this site displays no public counts. An asynchronously loaded Traffic helper receives play, pause, seek, end, replay, speed, volume, mute, fullscreen and captions, plus startup, buffering, quality switches, bitrate and error classes. Pauses, buffering and seek jumps add no watch time; speed is normalized to real elapsed time. Traffic derives retention and completion; quality changes or replay do not change the video ID or playback session. Reporting failures never prevent playback; native HLS cannot expose its selected bitrate.'));
+  add('p', t('来源分为观看页、dliu.com 嵌入和外部嵌入，只报告嵌入网站的来源，不报告完整网址；无法确定时留空。流量应用可以私下使用签名访客 Cookie、外部框架的分区 Cookie 或收到的 IP 关联访问，但不做指纹识别；播放和测量不依赖 Cookie。最近的私有数据暂未定稿：已知机器人被过滤，新识别的机器人在处理后移除。不采集会话录像、键盘输入或表单内容。统计属于估算，不证明观众始终注意画面。', 'Sources distinguish watch pages, dliu.com embeds and external embeds. Only the embedding origin is reported, never its full URL; unavailable origins stay empty. Traffic may privately correlate visits using signed visitor cookies, partitioned external-frame cookies or the observed IP, without fingerprinting; playback and measurement do not depend on cookies. Recent private data is provisional: known bots are filtered and newly classified bots are removed after processing. No session recording, keystrokes or form contents are collected. Metrics are estimates, not proof of attention.'));
 
   add('h2', t('视频编号', 'Video IDs'));
   add('p', t('视频编号是上传日期（英国时间）加上当天的两位序号：2026102700 是 2026 年 10 月 27 日上传的第一个视频，2026102701 是第二个。它的页面是 video.dliu.com/2026102700。', 'A video’s ID is the date it was uploaded (UK time) followed by a two-digit number for that day: 2026102700 is the first video uploaded on 27 October 2026, 2026102701 the second. Its page is video.dliu.com/2026102700.'));
@@ -143,6 +144,7 @@ function architecture(root) {
     [mono('/v/<id>.<ext>'), t('视频存储桶：视频文件；替换的文件使用新版本 /v/<id>-<v>.<ext>', 'Video bucket: the video file; a replacement file gets a new version, /v/<id>-<v>.<ext>'), t('一年，不可变；支持字节范围', 'One year, immutable; byte ranges')],
     [mono('/t/<id>-<v>.jpg'), t('视频存储桶：封面；新封面使用新版本', 'Video bucket: the poster; a new poster gets a new version'), t('一年，不可变', 'One year, immutable')],
     [mono('/data/*.json'), t('视频存储桶：catalog.json 和 videos/<id>.json', 'Video bucket: catalog.json and videos/<id>.json'), t('每次加载都重新验证', 'Revalidated on every load')],
+    [mono('/content-catalog.json'), t('视频存储桶：仅公开视频的编号、标题和规范链接，供流量应用使用', 'Video bucket: public video IDs, titles and canonical links only, for Traffic'), t('每次加载都重新验证', 'Revalidated on every load')],
     [mono('/api/* /auth/*'), t('Lambda，通过它的函数网址', 'The Lambda, through its function URL'), t('从不缓存', 'Never cached')],
   ]));
 
@@ -154,6 +156,7 @@ function architecture(root) {
   root.append(table([t('键', 'Key'), t('内容', 'What it holds'), t('公开', 'Public')], [
     [mono('meta/index.json'), t('权威数据：每个视频及其所有字段。使用条件写入，所以两次编辑不会互相覆盖', 'Source of truth: every video with all its fields. Written with conditional writes, so two edits cannot overwrite each other'), t('否', 'No')],
     [mono('data/catalog.json'), t('首页列出的内容：每个视频的编号、标题、时长、封面和日期', 'What the home page lists: id, title, length, poster and date of every video'), t('是', 'Yes')],
+    [mono('content-catalog.json'), t('流量应用使用的安全标题目录；不含存储路径或未完成上传', 'Safe title catalog for Traffic; no storage paths or unfinished uploads'), t('是', 'Yes')],
     [mono('data/videos/<id>.json'), t('观看和嵌入页面使用的单个视频详情', 'One video’s details for the watch and embed pages'), t('是', 'Yes')],
     [mono('v/<id>.<ext>'), t('上传的原始视频（MP4、WebM 或 QuickTime），存放在 S3 智能分层中', 'The video, as uploaded (MP4, WebM or QuickTime), in S3 Intelligent-Tiering'), t('是', 'Yes')],
     [mono('t/<id>-<v>.jpg'), t('封面（最大 5 MB）', 'The poster (at most 5 MB)'), t('是', 'Yes')],
@@ -201,7 +204,7 @@ function architecture(root) {
       t('网站文件由堆栈本身上传（BucketDeployment），所以一次部署会同时更新页面和基础设施。', 'The site’s files are uploaded by the stack itself (BucketDeployment), so a deploy updates pages and infrastructure together.'),
       t('客户端 ID 和密钥用 make set-secrets 输入一次，保存在 Parameter Store 中，而不是代码库里。租户 ID 和共享 dliu API 的 ID 只保存一份，在 /dliu/entra-tenant-id 和 /dliu/api-app-id（dliu-com/audit），Lambda 只能读取这两个共享参数。', 'The client ID and secret are entered once with make set-secrets and stored in Parameter Store, not in the repository. The tenant ID and shared dliu API ID are kept once, in /dliu/entra-tenant-id and /dliu/api-app-id (dliu-com/audit); the Lambda can read only those two shared parameters.'),
       t('单元测试（Jest）覆盖：使用模拟 S3 的 API、与 AWS SDK 签名器对照的预签名网址、页面函数和合成的堆栈。make smoke 在线上网站上传、播放、编辑、嵌入并删除一个测试视频。', 'Unit tests (Jest) cover the API with a fake S3, the presigned URLs against the AWS SDK signer, the pages function and the synthesised stack. make smoke uploads, plays, edits, embeds and deletes a test video on the live site.'),
-      t('访问量由中央流量监控（traffic.dliu.com）根据 CloudFront 日志统计；本站不运行任何统计代码。', 'Visits are counted by the central traffic monitor (traffic.dliu.com) from CloudFront’s logs; this site runs no analytics code.'),
+      t('中央流量监控结合 CloudFront 日志与异步助手的事件生成私有访问和播放报告；视频测量逻辑在本站，收集、去重和存储在 Traffic。', 'Central Traffic combines CloudFront logs with asynchronous helper events for private visit and playback reports; Video measures playback, while Traffic collects, deduplicates and stores it.'),
     ])));
 
   source(root, t('源代码：dliu-com/video（lib/video-stack.ts、lambda/api/、web/）。', 'Source: dliu-com/video (lib/video-stack.ts, lambda/api/, web/).'));
@@ -339,7 +342,7 @@ function security(root) {
     [t('已登录但不是管理员', 'Signed in, not the owner'), t('无法登录：Entra 应用要求分配，Lambda 还检查邮箱域名', 'Cannot sign in: the Entra app requires assignment and the Lambda also checks the email domain'), t('单租户、分配、域名检查；托管 API 需要 api.access 角色', 'Single tenant, assignment, domain check; the managed API needs the api.access role')],
     [t('管理员', 'Owner'), t('上传、编辑、转换、删除', 'Upload, edit, convert, delete'), t('受上传、转换和速率限制约束，即使会话被盗也是如此', 'Bound by the upload, conversion and rate limits, even if the session is stolen')],
     [t('被盗的会话或令牌', 'Stolen session or token'), t('在过期前（最多 12 小时）可以做管理员能做的事', 'Can do what the owner can until it expires (at most 12 hours)'), t('HttpOnly、__Host- Cookie；没有存储型 XSS 的途径（见 V-1）；成本上限', 'HttpOnly, __Host- cookies; no stored-XSS path (see V-1); cost caps')],
-    [t('被入侵的依赖', 'Compromised dependency'), t('Lambda 没有 npm 运行时依赖；浏览器中的 Plyr 和 hls.js 以固定版本复制到本站', 'The Lambda has no npm runtime dependencies; Plyr and hls.js in the browser are copied into this site at fixed versions'), t('CSP 只允许本站脚本；构建工具依赖不会部署', 'CSP allows only this site’s scripts; build-tool dependencies are never deployed')],
+    [t('被入侵的依赖', 'Compromised dependency'), t('Plyr 和 hls.js 固定版本存于本站；分析助手来自 Traffic，因此该来源也是信任边界的一部分', 'Plyr and hls.js are pinned and self-hosted; the analytics helper comes from Traffic, which is therefore part of the script trust boundary'), t('CSP 仅允许本站和 traffic.dliu.com 脚本；没有内联脚本许可；构建工具依赖不会部署', 'CSP permits only this site and traffic.dliu.com scripts, without unsafe-inline; build-tool dependencies are never deployed')],
   ]));
 
   add('h3', t('按组件的 STRIDE 分析', 'STRIDE by component'));
@@ -440,7 +443,7 @@ function security(root) {
 
   root.append(more(t('响应头', 'Response headers'),
     table([t('响应头', 'Header'), t('值', 'Value')], [
-      [mono('Content-Security-Policy'), "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' <video bucket>; frame-ancestors 'self'; base-uri 'none'; form-action 'self'"],
+      [mono('Content-Security-Policy'), "default-src 'self'; script-src 'self' https://traffic.dliu.com; style-src 'self' https://files.dliu.com/dliu.com/ui/; img-src 'self' data: blob: https://files.dliu.com/dliu.com/; media-src 'self' blob:; connect-src 'self' <video bucket> https://traffic.dliu.com; frame-ancestors 'self'; base-uri 'none'; form-action 'self'"],
       [mono(t('Content-Security-Policy（文件）', 'Content-Security-Policy (files)')), "default-src 'none'; sandbox"],
       [mono('Strict-Transport-Security'), 'max-age=31536000'],
       [mono('X-Frame-Options'), t('SAMEORIGIN（嵌入播放器除外）', 'SAMEORIGIN (not on the embed player)')],

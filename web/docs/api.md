@@ -19,6 +19,69 @@ The managed API accepts Microsoft-issued user access tokens. It can list videos,
 
 ## Endpoint summary
 
+### Public content-title catalog
+
+`GET https://video.dliu.com/content-catalog.json` needs no sign-in. It is a
+revalidated JSON file for Traffic to join stable video IDs to their titles:
+
+```json
+{"version":1,"site":"video","generated":"2026-12-07T00:00:00.000Z","items":[{"type":"video","id":"2026120600","title":"Example video","url":"https://video.dliu.com/2026120600"}]}
+```
+
+Only finalized, public videos appear. Unfinished uploads, owner metadata,
+descriptions, source files, poster/HLS paths and storage credentials are not
+included. Upload completion, edits and deletion regenerate the file; a deleted
+video disappears from the next catalog. `make catalog` rebuilds it from the
+existing publication index without changing video files or playback metadata.
+This catalog provides titles, not analytics: private reports belong to Traffic.
+It includes at most the newest 5,000 whole items within 1 MB of UTF-8 JSON.
+Reaching a limit logs a warning; omitted older titles fall back to raw IDs in
+Traffic. A failed Traffic fetch keeps its previous titles; it pulls every 6 hours.
+
+### Private playback telemetry
+
+Watch and embed pages load `https://traffic.dliu.com/t/s.js` asynchronously
+through `/analytics.js`. The shared helper owns transport, anonymous IDs,
+cookies, batching and retries. Playback never awaits it; a blocked helper leaves
+video playback available. Video reads no visitor cookies and fingerprints nobody.
+
+`dlt('play', {type:'video', id, source, origin, autoplay, muted, duration, quality,
+kbps})` starts once on the first play request, including an autoplay attempt.
+`source` is `watch`, `dliu-embed` or `external-embed`. Embeds use the first
+`location.ancestorOrigins` entry, falling back to `document.referrer`, reduced
+to an HTTPS origin only. With neither available, the origin is empty, never
+guessed. Quality and file versions never change the stable ID or play session.
+After an end, another play within that loaded player is a replay.
+
+`dlt('video', {k, pos, ...})` reports play/pause/end, seek `from`/`to`, playback
+rate, mute/volume, fullscreen, captions and quality changes. Errors use fixed
+classes such as `media_err_network` or `hls_fatal`, never messages or media URLs.
+`dlt('progress', {pos, w, playing})` supplies cumulative real watched seconds:
+pause, buffering and seek jumps add none; playback rate is normalized to elapsed
+time. Traffic derives watched timeline buckets and completion, not Video.
+Buckets are 5 seconds up to an hour, or `ceil(duration/720/5)*5` seconds for
+longer videos; completion describes timeline coverage, not proof of attention.
+
+`dlt('qoe', {startup_ms, buf_n, buf_ms, qsw, kbps, quality, err})` supplies
+cumulative quality-of-experience measurements. Startup runs from play request
+to the first video-frame callback, or `playing` when unavailable. Buffering
+excludes startup, pauses and seeks; a stalled download with playable buffered
+media is not rebuffering. Native HLS reports `native-hls`; its selected bitrate
+is unavailable. hls.js reports actual levels and bitrate, including Auto changes.
+`dlt('play', null)` ends on ordinary page exit, but not a back-forward-cache freeze.
+
+The helper sends JSON as `text/plain` to Traffic's `/t/events` with credentials
+included and lifecycle flushes. Traffic issues a signed `dl_vid` on same-site
+pages, or partitioned `dl_evid` on external iframe responses; cookie availability
+does not determine whether playback or reporting works. Its private reports
+may link visits using cookies or collector-observed IP, without fingerprinting.
+Recent private data is provisional: known bots are filtered and newly classified
+bots disappear after processing. No public counters are shown on Video.
+Historical `/t/v` data stays in Traffic reports (`embed-unknown` for old embeds).
+New loaded players use only the helper; there is no dual reporting.
+
+### Managed owner endpoints
+
 | Method and path | Required scope | Operation |
 | --- | --- | --- |
 | [GET /api/me](#get-api-me) | `video.read` | Read the authenticated user identity |

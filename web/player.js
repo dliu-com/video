@@ -69,7 +69,7 @@ export function upgradeSoon(hls, Hls, media, now = () => Date.now()) {
 }
 
 /** Attaches hls.js; resolves once the list of qualities is known, or null when it cannot be used. */
-async function attachHls(media, url, start) {
+async function attachHls(media, url, start, analytics) {
   if (!url || !window.MediaSource) return null;
   let Hls;
   try {
@@ -85,6 +85,11 @@ async function attachHls(media, url, start) {
     // Auto never picks more pixels than the player shows (manual choices are not capped).
     capLevelToPlayerSize: true,
   });
+  hls.on(Hls.Events.LEVEL_SWITCHED, (event, data) => {
+    const level = hls.levels[data.level];
+    if (level) analytics.quality(`${shortSide(level)}p`, level.bitrate);
+  });
+  hls.on(Hls.Events.ERROR, (event, data) => analytics.error(data.fatal ? 'hls_fatal' : 'hls_error'));
   const ready = await new Promise((resolve) => {
     hls.once(Hls.Events.MANIFEST_PARSED, () => resolve(true));
     hls.once(Hls.Events.ERROR, (event, data) => { if (data.fatal) resolve(false); });
@@ -121,9 +126,9 @@ export function fileName(video) {
  * Options: start (seconds), autoplay (muted), muted, loop.
  */
 export async function createPlayer(media, video, { start = 0, autoplay = false, muted = false, loop = false } = {}) {
-  trackPlayback(media, video);
   media.muted = autoplay || muted;
   media.loop = loop;
+  const analytics = trackPlayback(media, video, { autoplay });
   if (video.poster) media.poster = video.poster;
 
   let Plyr = null;
@@ -136,9 +141,11 @@ export async function createPlayer(media, video, { start = 0, autoplay = false, 
 
   // Streaming versions: hls.js where the browser has Media Source (desktop, Android, iPad), Safari's own HLS
   // on iPhone (it picks the quality itself), otherwise the original file.
-  const streaming = await attachHls(media, video.hls, start);
+  const streaming = await attachHls(media, video.hls, start, analytics);
   if (!streaming) {
-    media.src = video.hls && media.canPlayType('application/vnd.apple.mpegurl') ? video.hls : video.src;
+    const nativeHls = Boolean(video.hls && media.canPlayType('application/vnd.apple.mpegurl'));
+    media.src = nativeHls ? video.hls : video.src;
+    analytics.quality(nativeHls ? 'native-hls' : 'original');
     startAt(media, start);
   }
 
@@ -192,11 +199,16 @@ export async function createPlayer(media, video, { start = 0, autoplay = false, 
       onChange: (height) => {
         if (!plyr) return;
         streaming.hls.currentLevel = height ? byHeight(height) : -1;
+        analytics.selectQuality(height ? `${height}p` : 'auto', height ? streaming.hls.levels[byHeight(height)].bitrate : 0);
         if (!height) showAutoLevel(streaming.hls.currentLevel);
       },
     };
   }
   plyr = new Plyr(media, options);
+  plyr.on('enterfullscreen', () => analytics.fullscreen(true));
+  plyr.on('exitfullscreen', () => analytics.fullscreen(false));
+  plyr.on('captionsenabled', analytics.captions);
+  plyr.on('captionsdisabled', analytics.captions);
 
   if (streaming) {
     const { hls, Hls } = streaming;
@@ -219,6 +231,7 @@ export async function createPlayer(media, video, { start = 0, autoplay = false, 
         const paused = media.paused;
         hls.destroy();
         media.src = video.src;
+        analytics.quality('original');
         startAt(media, time);
         if (!paused) media.play().catch(() => {});
       }

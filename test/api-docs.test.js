@@ -242,7 +242,7 @@ test('the /docs#api tab shows the endpoints, permissions and flows in plain word
   expect((tiers.match(/class="dg-link"/g) || []).length).toBe(3);
   expect((apiTab.match(/<div class="dg-stat"><span class="dg-icon" data-icon=/g) || []).length).toBe((apiTab.match(/class="dg-stat"/g) || []).length);
   expect(apiTab).toMatch(/^<article[^>]*>\s*<h2[^>]*>[^<]*<\/h2>\s*<p class="md-link">[^\n]*<a href="\/docs\/api\.md">\/docs\/api\.md<\/a><\/p>/);
-  humanRules(apiTab, ['/docs/api.md', '/docs/api.md', 'https://auth.dliu.com/docs/api']);
+  humanRules(apiTab, ['/docs/api.md', '/content-catalog.json', '/docs/api.md', 'https://auth.dliu.com/docs/api']);
 });
 
 test('/docs/api redirects to the API tab and the Markdown reference stays at /docs/api.md', () => {

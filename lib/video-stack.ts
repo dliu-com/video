@@ -228,7 +228,7 @@ export class VideoStack extends Stack {
       contentSecurityPolicy: {
         contentSecurityPolicy: [
           "default-src 'self'",
-          "script-src 'self'",
+          "script-src 'self' https://traffic.dliu.com",
           // Shared dliu.com look (dliu-com/shared-resources): only its stylesheet folder and the DL icon.
           "style-src 'self' https://files.dliu.com/dliu.com/ui/",
           "img-src 'self' data: blob: https://files.dliu.com/dliu.com/",
@@ -365,6 +365,7 @@ export class VideoStack extends Stack {
         'data/*': { ...fileBehavior, cachePolicy: dataCache, compress: true },
         // Written by the Lambda with the catalog whenever a video is published, edited or deleted (make sitemap rebuilds it).
         'sitemap.xml': { ...fileBehavior, cachePolicy: dataCache, compress: true },
+        'content-catalog.json': { ...fileBehavior, cachePolicy: dataCache, compress: true },
         'api/*': { ...apiBehavior, allowedMethods: cloudfront.AllowedMethods.ALLOW_ALL },
         'auth/*': apiBehavior,
         'health': healthBehavior,

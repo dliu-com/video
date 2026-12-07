@@ -13,6 +13,7 @@
 //   sitemap.xml              the home page, /docs and every video's watch page (served by CloudFront as /sitemap.xml)
 const INDEX_KEY = 'meta/index.json';
 const CATALOG_KEY = 'data/catalog.json';
+const CONTENT_CATALOG_KEY = 'content-catalog.json';
 const SITEMAP_KEY = 'sitemap.xml';
 const videoDataKey = (id) => `data/videos/${id}.json`;
 const pendingKey = (id) => `pending/${id}.json`;
@@ -163,6 +164,30 @@ async function writeSitemap(s3, bucket, index) {
   }));
 }
 
+function contentCatalog(index, now = Date.now(), siteUrl = process.env.SITE_URL || 'https://video.dliu.com') {
+  const base = siteUrl.replace(/\/+$/, '');
+  const catalog = {
+    version: 1,
+    site: 'video',
+    generated: new Date(now).toISOString(),
+    items: [...index.videos].sort(newestFirst).slice(0, 5000).map(({ id, title }) => ({
+      type: 'video', id, title, url: `${base}/${encodeURIComponent(id)}`,
+    })),
+  };
+  let bytes = Buffer.byteLength(JSON.stringify(catalog));
+  while (bytes > 1000000 && catalog.items.length) {
+    bytes -= Buffer.byteLength(JSON.stringify(catalog.items.pop())) + (catalog.items.length ? 1 : 0);
+  }
+  if (catalog.items.length < index.videos.length) {
+    console.warn(JSON.stringify({ message: 'Traffic title catalog limit reached', included: catalog.items.length, published: index.videos.length }));
+  }
+  return catalog;
+}
+
+async function writeContentCatalog(s3, bucket, index, now = Date.now()) {
+  return writeJson(s3, bucket, CONTENT_CATALOG_KEY, contentCatalog(index, now), { CacheControl: 'no-cache' });
+}
+
 /** Rewrites the public files after an index change: the catalog, the sitemap, and data/videos/<id>.json for the given IDs. */
 async function publish(s3, bucket, index, { changed = [], removed = [] } = {}, now = Date.now()) {
   const noCache = { CacheControl: 'no-cache' };
@@ -176,6 +201,7 @@ async function publish(s3, bucket, index, { changed = [], removed = [] } = {}, n
   const byId = new Map(index.videos.map((v) => [v.id, v]));
   await Promise.all([
     writeJson(s3, bucket, CATALOG_KEY, catalog, noCache),
+    writeContentCatalog(s3, bucket, index, now),
     writeSitemap(s3, bucket, index),
     ...changed.filter((id) => byId.has(id)).map((id) => writeJson(s3, bucket, videoDataKey(id), publicVideo(byId.get(id)), noCache)),
     deleteKeys(s3, bucket, removed.map(videoDataKey)),
@@ -184,7 +210,9 @@ async function publish(s3, bucket, index, { changed = [], removed = [] } = {}, n
 
 module.exports = {
   CATALOG_KEY,
+  CONTENT_CATALOG_KEY,
   INDEX_KEY,
+  contentCatalog,
   conversionStatus,
   deleteKeys,
   deletePrefix,
@@ -207,5 +235,6 @@ module.exports = {
   videoDataKey,
   videoKey,
   writeJson,
+  writeContentCatalog,
   writeSitemap,
 };

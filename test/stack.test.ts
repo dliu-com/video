@@ -40,13 +40,15 @@ test('video bucket accepts browser uploads from the site and cleans up abandoned
 
 test('routes files, data and the API to the right origins', () => {
   expect(distributionConfig().CacheBehaviors.map((b: { PathPattern: string }) => b.PathPattern))
-    .toEqual(['embed/*', 'v/*', 't/*', 'h/*', 'data/*', 'sitemap.xml', 'api/*', 'auth/*', 'health']);
+    .toEqual(['embed/*', 'v/*', 't/*', 'h/*', 'data/*', 'sitemap.xml', 'content-catalog.json', 'api/*', 'auth/*', 'health']);
   expect(behavior('api/*').AllowedMethods).toContain('POST');
   expect(behavior('auth/*').AllowedMethods).not.toContain('POST');
   expect(behavior('v/*').Compress).toBe(false);
   expect(behavior('data/*').Compress).toBe(true);
   expect(behavior('sitemap.xml').TargetOriginId).toBe(behavior('data/*').TargetOriginId);
   expect(behavior('sitemap.xml').CachePolicyId).toEqual(behavior('data/*').CachePolicyId);
+  expect(behavior('content-catalog.json').TargetOriginId).toBe(behavior('data/*').TargetOriginId);
+  expect(behavior('content-catalog.json').CachePolicyId).toEqual(behavior('data/*').CachePolicyId);
   expect(distributionConfig().Logging).toEqual({ IncludeCookies: true });
 });
 
@@ -61,14 +63,15 @@ test('pages may load only the shared dliu.com stylesheet folder and DL icon from
   for (const policy of ['PageHeaders', 'EmbedHeaders']) {
     expect(csp(policy)).toContain("style-src 'self' https://files.dliu.com/dliu.com/ui/;");
     expect(csp(policy)).toContain("img-src 'self' data: blob: https://files.dliu.com/dliu.com/;");
-    expect(csp(policy)).toContain("script-src 'self';");
+    expect(csp(policy)).toContain("script-src 'self' https://traffic.dliu.com;");
+    expect(csp(policy)).not.toContain('script-src \'self\' https://files.dliu.com');
   }
 });
 
-test('watch and embed pages can report analytics to traffic without loading external scripts', () => {
+test('watch and embed pages can load the Traffic helper and report analytics without allowing other script hosts', () => {
   for (const policy of ['PageHeaders', 'EmbedHeaders']) {
     expect(csp(policy)).toMatch(/connect-src 'self' [^;]*https:\/\/traffic\.dliu\.com;/);
-    expect(csp(policy)).toContain("script-src 'self';");
+    expect(csp(policy)).toContain("script-src 'self' https://traffic.dliu.com;");
   }
 });
 

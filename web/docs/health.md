@@ -118,29 +118,54 @@ This browser check is not a scheduled guest check.
 ### Playback-analytics regression checks
 
 Run `npm test -- --runInBand test/playback.test.js test/player.test.js test/stack.test.ts`.
-Check that opening a player sends no play event; its first `playing` sends one
-start report, with periodic cumulative watch time about every 15 seconds. Pauses,
+Check that opening a player sends no play event; its first play request sends one
+helper start, including an autoplay attempt. Only actual playback adds time. Pauses,
 buffering and forward/backward seeks must not add time. At 2× speed, ten seconds
 of real playback adds ten watch seconds; loops must continue counting and a
 stalled download must not stop counting buffered playback. Check end/pagehide
-flushes, back-forward-cache restoration, and the credential-free keepalive
-fallback when a beacon cannot be queued.
+flushes and back-forward-cache restoration. Ordinary exit ends the helper play;
+BFCache preserves it and excludes frozen time. Pause/resume, replay, quality
+changes and MP4/HLS fallback must not start a duplicate session.
+If the page freezes during rebuffering, its frozen time must not inflate buffer
+duration after restoration.
 
-The transport is a bodyless beacon POST to `https://traffic.dliu.com/t/v` with
-query fields `h=video.dliu.com`, `v=<video ID>`, `sid=<32 random lowercase hex>`,
-`n=<monotonically increasing report sequence>` (1..999999),
-`s=<cumulative integer watch seconds>` (0..86400), and `src=watch|embed`.
-The first report uses `n=1&s=0`. The session ID is held only in memory; a loaded
-player starts a fresh ID after a full day of accumulated watch time. Duplicate
-or repeated reports must not add their cumulative times together.
+The async `https://traffic.dliu.com/t/s.js` helper owns `/t/events` transport,
+batching, retry and cookies. Video supplies `dlt('play', {...})`, discrete
+`video` events, cumulative elapsed seconds in `progress`, and cumulative `qoe`.
+The producer contract is in `/docs/api.md`. New players must not send `/t/v`.
+Check `watch`, `dliu-embed`, `external-embed`, including redacted/unknown origin
+and deceptive suffix hosts. Only the embedding origin is sent, never a path,
+query, user identity, storage URL or raw playback error message.
+
+Check seeks record their actual `from` and `to` but add no jump distance; loops
+emit end/play for replay analysis. Check rate, mute/volume, fullscreen and native
+caption language changes. QoE starts on request, resolves on first-frame callback
+(or `playing` fallback), counts rebuffering only after startup and outside seeks,
+and counts actual HLS switches/bitrate. Native HLS bitrate is unavailable.
+Blocked/missing helpers and a full unloaded queue must warn without stopping
+playback. CSP permits the Traffic helper, not unsafe-inline or arbitrary scripts.
 
 For a live check, play and pause a published video on its watch page and in a
 third-party HTTPS iframe, then inspect the traffic app's video analytics after
 its log delivery delay. Compare the source breakdown and approximate elapsed
-watch times. This changes only analytics, not video content, and is not part of
+watch times, retention and QoE. Reports are private to the owner; Video has no
+public counters. Recent private data is provisional: known bots are filtered
+and newly classified bots disappear after processing. This changes only
+analytics, not video content, and is not part of
 the scheduled read-only guest health checks. Older plays before instrumentation
 are unavailable; client-reported metrics are best-effort and not billing proof.
 Date-window attribution is documented by the traffic app.
+
+### Content-catalog regression checks
+
+Run `npm test -- --runInBand test/sitemap.test.js test/api.test.js test/stack.test.ts`.
+Check `GET /content-catalog.json` returns the version-1 `video` title feed, with
+`generated` as an ISO timestamp and only `type`, `id`, `title`, `url` per item.
+Publishing, renaming and deleting must update the feed. Pending uploads, owner
+fields and media/storage paths must never appear. The feed must revalidate and
+be routed to the video bucket, not the HTML site bucket. `make catalog` backfills
+it from finalized metadata without changing video files. Check the 5,000-item
+and 1 MB UTF-8 bounds retain complete newest titles and warn about omitted ones.
 
 ## Rules
 

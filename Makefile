@@ -1,7 +1,7 @@
 AWS_REGION ?= eu-west-1
 STACK_NAME ?= Video
 
-.PHONY: install vendor test synth diff deploy set-secrets outputs smoke pentest sitemap
+.PHONY: install vendor test synth diff deploy set-secrets outputs smoke pentest sitemap catalog
 
 install:
 	npm ci
@@ -42,3 +42,6 @@ pentest:
 # Rebuilds /sitemap.xml from the video index. The Lambda already does this on every publish, edit and delete.
 sitemap:
 	AWS_REGION=$(AWS_REGION) node scripts/publish-sitemap.js
+
+catalog:
+	AWS_REGION=$(AWS_REGION) node scripts/publish-catalog.js
